@@ -1,6 +1,9 @@
 package com.example.biometricosapp.activitys
 
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -62,7 +65,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.biometricosapp.data.EstadoGuardado
 import com.example.biometricosapp.data.RegistroViewModel
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistroActivity(
@@ -77,15 +79,52 @@ fun RegistroActivity(
     val estadoGuardar by viewModel.estadoGuardado.collectAsState()
     val mensaje       by viewModel.mensaje.collectAsState()
 
-    // Lanzador de permiso de micrófono
+
+    val speechLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        // Siempre apagamos el estado de grabación al volver
+        viewModel.setGrabando(false)
+
+        if (result.resultCode == Activity.RESULT_OK) {
+            val texto = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull() ?: ""
+
+            if (texto.isNotBlank()) {
+                viewModel.actualizarTexto(texto)
+                viewModel.extraerMetricas(texto)
+            } else {
+                Toast.makeText(context, "No se detectó texto, intenta de nuevo", Toast.LENGTH_SHORT).show()
+            }
+        }
+        // RESULT_CANCELED: usuario canceló → no hacemos nada, app sigue en pantalla
+    }
+
+    // Launcher de permiso de micrófono
     val permLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) viewModel.iniciarGrabacion()
-        else Toast.makeText(context, "Se requiere permiso de micrófono para dictar", Toast.LENGTH_LONG).show()
+        if (granted) {
+            // Permiso concedido → lanzar el reconocimiento nativo
+            viewModel.setGrabando(true)
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "es-MX")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Dicta tu entrenamiento...")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+            speechLauncher.launch(intent)
+        } else {
+            Toast.makeText(
+                context,
+                "Necesitas activar el permiso de micrófono en Ajustes > Aplicaciones > BiometricosApp",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
-    // Mostrar mensajes como Toast
     LaunchedEffect(mensaje) {
         mensaje?.let {
             Toast.makeText(context, it, Toast.LENGTH_LONG).show()
@@ -93,7 +132,6 @@ fun RegistroActivity(
         }
     }
 
-    // Si se guardó con éxito, volvemos atrás
     LaunchedEffect(estadoGuardar) {
         if (estadoGuardar is EstadoGuardado.Exito) {
             viewModel.resetearFormulario()
@@ -111,8 +149,8 @@ fun RegistroActivity(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor     = MaterialTheme.colorScheme.background,
-                    titleContentColor  = MaterialTheme.colorScheme.onBackground,
+                    containerColor            = MaterialTheme.colorScheme.background,
+                    titleContentColor         = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 )
             )
@@ -129,29 +167,24 @@ fun RegistroActivity(
         ) {
             Spacer(Modifier.height(24.dp))
 
-            // INSTRUCCIÓN
             Text(
-                text = if (grabando) "Escuchando… habla ahora" else "Presiona para dictar tu entrenamiento",
+                text  = if (grabando) "Escuchando… habla ahora" else "Presiona el micrófono y dicta tu entrenamiento",
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (grabando) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                        else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )
 
             Spacer(Modifier.height(32.dp))
-
-            // BOTÓN MICRÓFONO
 
             BotonMicrofono(
                 grabando = grabando,
-                onClick  = {
-                    if (grabando) viewModel.detenerGrabacion()
-                    else permLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                }
+                // Al presionar: pide permiso → si ya lo tiene, lo concede automáticamente
+                // y lanza el reconocimiento en el mismo callback
+                onClick = { permLauncher.launch(Manifest.permission.RECORD_AUDIO) }
             )
 
             Spacer(Modifier.height(32.dp))
 
-            //TEXTO TRANSCRITO
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors   = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -173,7 +206,6 @@ fun RegistroActivity(
 
             Spacer(Modifier.height(16.dp))
 
-            // MÉTRICAS EXTRAÍDAS
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors   = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -205,7 +237,6 @@ fun RegistroActivity(
 
             Spacer(Modifier.height(32.dp))
 
-            // BOTÓN GUARDAR
             Button(
                 onClick  = { viewModel.guardarEntrada(onVolver) },
                 enabled  = estadoGuardar !is EstadoGuardado.Cargando && textoDict.isNotBlank(),
@@ -217,11 +248,8 @@ fun RegistroActivity(
                 )
             ) {
                 if (estadoGuardar is EstadoGuardado.Cargando) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color    = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
                     Text("Guardando en MongoDB Atlas…")
                 } else {
@@ -236,43 +264,29 @@ fun RegistroActivity(
     }
 }
 
-
 @Composable
 fun BotonMicrofono(grabando: Boolean, onClick: () -> Unit) {
-
-    // Animación de escala pulsante al grabar
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val scale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue  = if (grabando) 1.12f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation  = tween(700),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scale"
+        initialValue  = 1f,
+        targetValue   = if (grabando) 1.12f else 1f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        label         = "scale"
     )
-
     val colorFondo by animateColorAsState(
         targetValue = if (grabando) Color(0xFF00E676) else Color(0xFF2C2C2C),
-        label = "color"
+        label       = "color"
     )
-
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(130.dp)
-            .scale(scale)
-            .background(colorFondo, CircleShape)
+        modifier = Modifier.size(130.dp).scale(scale).background(colorFondo, CircleShape)
     ) {
-        androidx.compose.material3.IconButton(
-            onClick  = onClick,
-            modifier = Modifier.size(130.dp)
-        ) {
+        IconButton(onClick = onClick, modifier = Modifier.size(130.dp)) {
             Icon(
-                imageVector = if (grabando) Icons.Default.MicOff else Icons.Default.Mic,
-                contentDescription = if (grabando) "Detener grabación" else "Iniciar grabación",
-                tint   = if (grabando) Color.Black else Color(0xFF00E676),
-                modifier = Modifier.size(56.dp)
+                imageVector        = if (grabando) Icons.Default.MicOff else Icons.Default.Mic,
+                contentDescription = if (grabando) "Grabando…" else "Iniciar grabación",
+                tint               = if (grabando) Color.Black else Color(0xFF00E676),
+                modifier           = Modifier.size(56.dp)
             )
         }
     }

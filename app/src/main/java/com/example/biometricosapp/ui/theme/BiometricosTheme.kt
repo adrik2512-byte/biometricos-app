@@ -21,11 +21,7 @@ private val ColorScheme = darkColorScheme(
     onError          = Color(0xFF000000)
 )
 
-/**
- * ERROR ORIGINAL: estaba declarado como `annotation class BiometricosTheme(...)`,
- * lo cual causa un error de compilación porque MainActivity lo llama como función @Composable.
- * CORRECCIÓN: se convierte en función @Composable normal que envuelve MaterialTheme.
- */
+
 @Composable
 fun BiometricosTheme(content: @Composable () -> Unit) {
     MaterialTheme(
