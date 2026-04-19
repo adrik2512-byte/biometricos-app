@@ -20,15 +20,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * ViewModel para la pantalla de registro de entrenamiento.
- * Contiene toda la lógica de negocio: RF02 (voz), RF03 (métricas),
- * RF04 (persistencia) y RNF04 (verificación de red).
- * Usa AndroidViewModel para acceder al Context (SpeechRecognizer y red).
- */
+
 class RegistroViewModel(application: Application) : AndroidViewModel(application) {
 
-    // ─── Estado de UI (StateFlow observable desde Compose) ───────────────────
+    // Estado de UI
 
     private val _textoTranscrito = MutableStateFlow("")
     val textoTranscrito: StateFlow<String> = _textoTranscrito.asStateFlow()
@@ -48,14 +43,9 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
     private val _mensaje = MutableStateFlow<String?>(null)
     val mensaje: StateFlow<String?> = _mensaje.asStateFlow()
 
-    // ─── SpeechRecognizer ────────────────────────────────────────────────────
     private var speechRecognizer: SpeechRecognizer? = null
 
-    /**
-     * RF02 - Captura por Voz:
-     * Inicia el reconocimiento de voz en español. Al terminar,
-     * llama automáticamente a extraerMetricas() con el texto obtenido.
-     */
+
     fun iniciarGrabacion() {
         val context = getApplication<Application>()
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
@@ -90,7 +80,7 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
                 _mensaje.value = msg
             }
 
-            // Callbacks requeridos por la interfaz (no se usan activamente)
+
             override fun onBeginningOfSpeech()                          {}
             override fun onRmsChanged(rmsdB: Float)                     {}
             override fun onBufferReceived(buffer: ByteArray?)           {}
@@ -114,13 +104,7 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
         _grabando.value = false
     }
 
-    /**
-     * RF03 - Extracción de Métricas:
-     * Parsea el texto transcrito buscando patrones numéricos comunes.
-     * Ejemplos: "corrí 5.2 kilómetros en 35 minutos"
-     *           "caminé 3 km y tardé 45 minutos"
-     * El usuario puede confirmar o editar los valores antes de guardar.
-     */
+
     fun extraerMetricas(texto: String) {
         // Busca kilómetros: "5.2 km", "5 kilómetros", "5.2 kms"
         val regexKm = Regex(
@@ -156,11 +140,7 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
     fun actualizarMinutos(valor: Int)       { _minutos.value    = valor }
     fun actualizarTexto(texto: String)      { _textoTranscrito.value = texto }
 
-    /**
-     * RF04 - Persistencia de Datos + RNF04 - Verificación de red:
-     * Envía la entrada al backend Node.js/Express que la inserta en MongoDB Atlas.
-     * Verifica conexión a internet antes de intentar guardar.
-     */
+
     fun guardarEntrada(onExito: () -> Unit) {
         val context = getApplication<Application>()
 
@@ -223,7 +203,7 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
     }
 }
 
-/** Estados posibles del proceso de guardado. */
+
 sealed class EstadoGuardado {
     object Inactivo : EstadoGuardado()
     object Cargando : EstadoGuardado()

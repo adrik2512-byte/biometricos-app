@@ -16,9 +16,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Requerido para MPAndroidChart (RF05 - gráficas)
+        maven { url = uri("https://jitpack.io") }
     }
 }
 
 rootProject.name = "BiometricosApp"
 include(":app")
- 

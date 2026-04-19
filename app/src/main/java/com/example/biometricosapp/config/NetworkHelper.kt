@@ -4,12 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 
-/**
- * RNF04 - Disponibilidad (Manejo de Red):
- * Función utilitaria que verifica si el dispositivo tiene
- * conexión a internet activa antes de intentar operaciones de red.
- * Se llama antes de guardar una entrada o cargar la gráfica.
- */
+
 object NetworkHelper {
 
     fun hayConexion(context: Context): Boolean {

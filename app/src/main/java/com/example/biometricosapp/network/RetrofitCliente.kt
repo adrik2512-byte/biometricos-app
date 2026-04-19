@@ -9,8 +9,7 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    // ⚠️ Reemplaza con la URL de tu servidor Node.js (local o desplegado)
-    private const val BASE_URL = "http://192.168.0.107:3000"
+    private const val BASE_URL = "http://192.168.0.107:3000/api/"
     // 10.0.2.2 es la IP del localhost del PC anfitrión vista desde el emulador Android
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {

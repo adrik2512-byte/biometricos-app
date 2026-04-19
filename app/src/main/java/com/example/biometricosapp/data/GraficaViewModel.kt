@@ -11,12 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/**
- * RF05 - Visualización de Progreso:
- * Consulta el historial de entrenamientos desde MongoDB Atlas
- * para alimentar las gráficas de barras y líneas.
- * RNF04: verifica conexión antes de la consulta.
- */
+
 class GraficaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _entradas = MutableStateFlow<List<EntradaBitacora>>(emptyList())

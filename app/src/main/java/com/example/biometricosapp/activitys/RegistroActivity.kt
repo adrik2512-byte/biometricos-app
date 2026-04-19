@@ -62,11 +62,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.biometricosapp.data.EstadoGuardado
 import com.example.biometricosapp.data.RegistroViewModel
 
-/**
- * RF02 + RF03 + RF04 - Pantalla de registro de entrenamiento.
- * RNF02 - Manos libres: botón grande de micrófono como acción principal,
- * mínima interacción táctil, retroalimentación visual clara al grabar.
- */
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistroActivity(
@@ -133,7 +129,7 @@ fun RegistroActivity(
         ) {
             Spacer(Modifier.height(24.dp))
 
-            // ── INSTRUCCIÓN ────────────────────────────────────────────
+            // INSTRUCCIÓN
             Text(
                 text = if (grabando) "Escuchando… habla ahora" else "Presiona para dictar tu entrenamiento",
                 style = MaterialTheme.typography.bodyLarge,
@@ -143,7 +139,8 @@ fun RegistroActivity(
 
             Spacer(Modifier.height(32.dp))
 
-            // ── BOTÓN MICRÓFONO (RNF02 - grande, visual claro) ─────────
+            // BOTÓN MICRÓFONO
+
             BotonMicrofono(
                 grabando = grabando,
                 onClick  = {
@@ -154,7 +151,7 @@ fun RegistroActivity(
 
             Spacer(Modifier.height(32.dp))
 
-            // ── TEXTO TRANSCRITO (RF02/RF03) ────────────────────────────
+            //TEXTO TRANSCRITO
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors   = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -176,7 +173,7 @@ fun RegistroActivity(
 
             Spacer(Modifier.height(16.dp))
 
-            // ── MÉTRICAS EXTRAÍDAS (RF03) ───────────────────────────────
+            // MÉTRICAS EXTRAÍDAS
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors   = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -208,7 +205,7 @@ fun RegistroActivity(
 
             Spacer(Modifier.height(32.dp))
 
-            // ── BOTÓN GUARDAR (RF04) ────────────────────────────────────
+            // BOTÓN GUARDAR
             Button(
                 onClick  = { viewModel.guardarEntrada(onVolver) },
                 enabled  = estadoGuardar !is EstadoGuardado.Cargando && textoDict.isNotBlank(),
@@ -239,11 +236,7 @@ fun RegistroActivity(
     }
 }
 
-/**
- * RNF02 - Botón grande con animación pulsante mientras graba.
- * Retroalimentación visual clara: verde pulsante = grabando,
- * gris = en reposo.
- */
+
 @Composable
 fun BotonMicrofono(grabando: Boolean, onClick: () -> Unit) {
 

@@ -27,15 +27,7 @@ import com.example.biometricosapp.componentes.NewEntryFAB
 import com.example.biometricosapp.componentes.WelcomeCard
 import com.example.biometricosapp.dominios.EntradaBitacora
 
-/**
- * Pantalla principal.
- * CAMBIOS RESPECTO AL ORIGINAL:
- * - Se añadió estado de navegación: 'pantalla' controla qué screen mostrar
- *   sin usar un NavController completo (simplicidad para el proyecto).
- * - El FAB ahora navega a RegistroActivity (antes solo mostraba un Toast).
- * - El ícono de búsqueda en el header navega a GraficaActivity.
- * - La lista de entradas viene de datos de ejemplo (en producción vendría del ViewModel).
- */
+
 @Composable
 fun HomeActivity() {
     var pantalla by remember { mutableStateOf(Pantalla.Home) }

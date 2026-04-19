@@ -29,15 +29,7 @@ import com.example.biometricosapp.componentes.ActionButton
 import com.example.biometricosapp.componentes.AppTitle
 import com.example.biometricosapp.componentes.FinggerprintIcon
 
-/**
- * RF01 - Autenticación biométrica.
- * RNF03 - Tolerancia a fallos: si el dispositivo no tiene huella,
- * se muestra un Toast y la app NO se cierra abruptamente.
- *
- * Código prácticamente idéntico al original — estaba bien implementado.
- * El único cambio fue corregir la importación del tema (BiometricosTheme
- * ya no es annotation class).
- */
+
 @Composable
 fun LoginActivity(onAutenticacionExitosa: () -> Unit) {
     val context  = LocalContext.current
@@ -108,13 +100,7 @@ fun LoginActivity(onAutenticacionExitosa: () -> Unit) {
     }
 }
 
-/**
- * Lanza el BiometricPrompt.
- * RNF03: maneja los 3 casos sin crash:
- *   - Éxito           → onAutenticacionExitosa()
- *   - Error/cancelar  → Toast informativo
- *   - Sin hardware    → Toast informativo
- */
+
 fun LanzarBiometrica(activity: FragmentActivity, onAutenticacionExitosa: () -> Unit) {
     val executor = ContextCompat.getMainExecutor(activity)
 

@@ -1,5 +1,6 @@
 package com.example.biometricosapp.activitys
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,13 +52,7 @@ import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
 
-/**
- * RF05 - Visualización de Progreso:
- * Muestra dos gráficas con datos REALES de MongoDB Atlas:
- *   1. Gráfica de BARRAS → Kilómetros por sesión
- *   2. Gráfica de LÍNEAS → Minutos por sesión
- * Usa MPAndroidChart integrado mediante AndroidView (bridge Compose↔View).
- */
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GraficaActivity(
@@ -137,21 +132,21 @@ fun GraficaActivity(
                 }
 
                 else -> {
-                    // ── GRÁFICA DE BARRAS: Kilómetros ─────────────────────────
+                    // GRÁFICA DE BARRAS: Kilómetros
                     TituloSeccion("Kilómetros por sesión")
                     Spacer(Modifier.height(8.dp))
                     GraficaBarras(entradas = entradas)
 
                     Spacer(Modifier.height(32.dp))
 
-                    // ── GRÁFICA DE LÍNEAS: Minutos ─────────────────────────────
+                    // GRÁFICA DE LÍNEAS: Minutos
                     TituloSeccion("Minutos por sesión")
                     Spacer(Modifier.height(8.dp))
                     GraficaLineas(entradas = entradas)
 
                     Spacer(Modifier.height(32.dp))
 
-                    // ── RESUMEN ESTADÍSTICO ────────────────────────────────────
+                    // RESUMEN ESTADÍSTICO
                     ResumenEstadistico(entradas = entradas)
 
                     Spacer(Modifier.height(32.dp))
@@ -171,10 +166,7 @@ private fun TituloSeccion(texto: String) {
     )
 }
 
-/**
- * Gráfica de barras usando MPAndroidChart via AndroidView.
- * Muestra kilómetros recorridos en cada sesión de entrenamiento.
- */
+
 @Composable
 private fun GraficaBarras(entradas: List<EntradaBitacora>) {
     val verde   = Color(0xFF00E676).toArgb()
@@ -228,15 +220,9 @@ private fun GraficaBarras(entradas: List<EntradaBitacora>) {
     )
 }
 
-@Composable
-fun BarChart(x0: Context) {
-    TODO("Not yet implemented")
-}
 
-/**
- * Gráfica de líneas usando MPAndroidChart via AndroidView.
- * Muestra la evolución del tiempo de entrenamiento en cada sesión.
- */
+//Gráfica de líneas
+
 @Composable
 private fun GraficaLineas(entradas: List<EntradaBitacora>) {
     val verde   = Color(0xFF00E676).toArgb()
@@ -290,12 +276,8 @@ private fun GraficaLineas(entradas: List<EntradaBitacora>) {
     )
 }
 
-@Composable
-fun LineChart(x0: Context) {
-    TODO("Not yet implemented")
-}
 
-/** Tarjeta con totales y promedios calculados desde los datos reales. */
+//Tarjeta con totales y promedios calculados desde los datos reales.
 @Composable
 private fun ResumenEstadistico(entradas: List<EntradaBitacora>) {
     val totalKm   = entradas.sumOf { it.kilometros }
