@@ -1,10 +1,10 @@
-package com.example.biometricosapp.data
+package com.example.biometricosapp.viewModels
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.biometricosapp.config.NetworkHelper
-import com.example.biometricosapp.dominios.EntradaRequest
+import com.example.biometricosapp.network.EntradaRequest
+import com.example.biometricosapp.network.NetworkUtils
 import com.example.biometricosapp.network.RetrofitClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +13,6 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
 
 class RegistroViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -35,25 +34,17 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
     private val _mensaje = MutableStateFlow<String?>(null)
     val mensaje: StateFlow<String?> = _mensaje.asStateFlow()
 
-    fun setGrabando(valor: Boolean) {
-        _grabando.value = valor
-    }
-
+    fun setGrabando(valor: Boolean) { _grabando.value = valor }
 
     fun extraerMetricas(texto: String) {
-        val regexKm = Regex(
-            """(\d+[\.,]?\d*)\s*(?:km|kms|kilómetro[s]?|kilometro[s]?)""",
-            RegexOption.IGNORE_CASE
-        )
+        val regexKm = Regex("""(\d+[\.,]?\d*)\s*(?:km|kms|kilómetro[s]?|kilometro[s]?)""", RegexOption.IGNORE_CASE)
         regexKm.find(texto)?.let {
             _kilometros.value = it.groupValues[1].replace(",", ".").toDoubleOrNull() ?: 0.0
         }
 
         val regexMin = Regex("""(\d+)\s*(?:minutos|min|minuto)""", RegexOption.IGNORE_CASE)
         val matchMin = regexMin.find(texto)
-        matchMin?.let {
-            _minutos.value = it.groupValues[1].toIntOrNull() ?: 0
-        }
+        matchMin?.let { _minutos.value = it.groupValues[1].toIntOrNull() ?: 0 }
 
         if (matchMin == null) {
             val regexHoras = Regex("""(\d+[\.,]?\d*)\s*(?:horas?|hrs?)""", RegexOption.IGNORE_CASE)
@@ -68,18 +59,13 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
     fun actualizarMinutos(valor: Int)       { _minutos.value    = valor }
     fun actualizarTexto(texto: String)      { _textoTranscrito.value = texto }
 
-    /**
-     * RF04 — Guarda la entrada en MongoDB Atlas vía backend Node.js.
-     * RNF04 — Verifica conexión antes de intentar.
-     */
     fun guardarEntrada(onExito: () -> Unit) {
         val context = getApplication<Application>()
 
-        if (!NetworkHelper.hayConexion(context)) {
-            _mensaje.value = "Sin conexión a internet. Conéctate para guardar tu entrenamiento."
+        if (!NetworkUtils.hayConexion(context)) {
+            _mensaje.value = "Sin conexión a internet. Conéctate para guardar."
             return
         }
-
         if (_textoTranscrito.value.isBlank()) {
             _mensaje.value = "Primero dicta o escribe tu entrenamiento"
             return
@@ -105,11 +91,11 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
                 val response = RetrofitClient.apiService.crearEntrada(request)
                 if (response.isSuccessful && response.body()?.success == true) {
                     _estadoGuardado.value = EstadoGuardado.Exito
-                    _mensaje.value = "¡Entrenamiento guardado exitosamente! "
+                    _mensaje.value = "¡Entrenamiento guardado!"
                     onExito()
                 } else {
                     _estadoGuardado.value = EstadoGuardado.Error
-                    _mensaje.value = "Error del servidor: ${response.code()} - ${response.message()}"
+                    _mensaje.value = "Error del servidor: ${response.code()}"
                 }
             } catch (e: Exception) {
                 _estadoGuardado.value = EstadoGuardado.Error
@@ -119,7 +105,6 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun limpiarMensaje()     { _mensaje.value = null }
-
     fun resetearFormulario() {
         _textoTranscrito.value = ""
         _kilometros.value      = 0.0

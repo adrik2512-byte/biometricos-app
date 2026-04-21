@@ -3,6 +3,7 @@ package com.example.biometricosapp.activitys
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -61,13 +62,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.biometricosapp.data.EstadoGuardado
-import com.example.biometricosapp.data.RegistroViewModel
+import com.example.biometricosapp.viewModels.EstadoGuardado
+import com.example.biometricosapp.viewModels.RegistroViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RegistroActivity(
+fun RegistroVozActivity(
     onVolver: () -> Unit,
     viewModel: RegistroViewModel = viewModel()
 ) {
@@ -83,14 +85,11 @@ fun RegistroActivity(
     val speechLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        // Siempre apagamos el estado de grabación al volver
         viewModel.setGrabando(false)
-
         if (result.resultCode == Activity.RESULT_OK) {
             val texto = result.data
                 ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
                 ?.firstOrNull() ?: ""
-
             if (texto.isNotBlank()) {
                 viewModel.actualizarTexto(texto)
                 viewModel.extraerMetricas(texto)
@@ -98,32 +97,48 @@ fun RegistroActivity(
                 Toast.makeText(context, "No se detectó texto, intenta de nuevo", Toast.LENGTH_SHORT).show()
             }
         }
-        // RESULT_CANCELED: usuario canceló → no hacemos nada, app sigue en pantalla
     }
 
-    // Launcher de permiso de micrófono
+
+    fun lanzarVoz() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "es-MX")
+            putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, "es-MX")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Dicta tu entrenamiento...")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        viewModel.setGrabando(true)
+        speechLauncher.launch(intent)
+    }
+
+
     val permLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
+        contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            // Permiso concedido → lanzar el reconocimiento nativo
-            viewModel.setGrabando(true)
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "es-MX")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Dicta tu entrenamiento...")
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            }
-            speechLauncher.launch(intent)
+            lanzarVoz()
         } else {
+            viewModel.setGrabando(false)
             Toast.makeText(
                 context,
-                "Necesitas activar el permiso de micrófono en Ajustes > Aplicaciones > BiometricosApp",
+                "Activa el micrófono en Ajustes → Aplicaciones → BiometricosApp → Permisos",
                 Toast.LENGTH_LONG
             ).show()
         }
     }
+
+
+    fun onMicClick() {
+        val tienePermiso = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (tienePermiso) lanzarVoz()
+        else permLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
 
     LaunchedEffect(mensaje) {
         mensaje?.let {
@@ -131,7 +146,6 @@ fun RegistroActivity(
             viewModel.limpiarMensaje()
         }
     }
-
     LaunchedEffect(estadoGuardar) {
         if (estadoGuardar is EstadoGuardado.Exito) {
             viewModel.resetearFormulario()
@@ -139,6 +153,7 @@ fun RegistroActivity(
         }
     }
 
+    // ── UI ────────────────────────────────────────────────────────────────────
     Scaffold(
         topBar = {
             TopAppBar(
@@ -149,8 +164,8 @@ fun RegistroActivity(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor            = MaterialTheme.colorScheme.background,
-                    titleContentColor         = MaterialTheme.colorScheme.onBackground,
+                    containerColor             = MaterialTheme.colorScheme.background,
+                    titleContentColor          = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 )
             )
@@ -176,12 +191,7 @@ fun RegistroActivity(
 
             Spacer(Modifier.height(32.dp))
 
-            BotonMicrofono(
-                grabando = grabando,
-                // Al presionar: pide permiso → si ya lo tiene, lo concede automáticamente
-                // y lanza el reconocimiento en el mismo callback
-                onClick = { permLauncher.launch(Manifest.permission.RECORD_AUDIO) }
-            )
+            BotonMicrofono(grabando = grabando, onClick = { onMicClick() })
 
             Spacer(Modifier.height(32.dp))
 

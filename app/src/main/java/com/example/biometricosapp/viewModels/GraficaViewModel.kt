@@ -1,16 +1,15 @@
-package com.example.biometricosapp.data
+package com.example.biometricosapp.viewModels
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.biometricosapp.config.NetworkHelper
-import com.example.biometricosapp.dominios.EntradaBitacora
+import com.example.biometricosapp.network.EntradaBitacora
+import com.example.biometricosapp.network.NetworkUtils
 import com.example.biometricosapp.network.RetrofitClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-
 
 class GraficaViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -26,8 +25,7 @@ class GraficaViewModel(application: Application) : AndroidViewModel(application)
     fun cargarEntradas() {
         val context = getApplication<Application>()
 
-        // RNF04 - verificar red antes de consultar la gráfica
-        if (!NetworkHelper.hayConexion(context)) {
+        if (!NetworkUtils.hayConexion(context)) {
             _error.value = "Sin conexión. Conéctate para ver tu progreso."
             return
         }
@@ -40,8 +38,8 @@ class GraficaViewModel(application: Application) : AndroidViewModel(application)
                 val response = RetrofitClient.apiService.obtenerEntradas()
                 if (response.isSuccessful && response.body()?.success == true) {
                     _entradas.value = response.body()!!.data
-                        .sortedBy { it.fecha }   // orden cronológico para la gráfica
-                        .takeLast(10)            // máximo últimas 10 entradas en pantalla
+                        .sortedBy { it.fecha }
+                        .takeLast(10)
                 } else {
                     _error.value = "No se pudo cargar el historial (${response.code()})"
                 }
