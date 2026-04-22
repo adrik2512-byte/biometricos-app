@@ -8,8 +8,9 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    private const val BASE_URL = "http://192.168.100.62:3000/api/"
+  //  private const val BASE_URL = "http://192.168.0.107:3000/"
 
+    private const val BASE_URL = "https://backend-biometricos-ia1f.onrender.com/api/"
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
     }

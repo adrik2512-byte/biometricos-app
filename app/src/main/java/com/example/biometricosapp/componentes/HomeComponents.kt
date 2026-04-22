@@ -32,7 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.biometricosapp.dominios.EntradaBitacora
+import com.example.biometricosapp.network.EntradaBitacora
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
